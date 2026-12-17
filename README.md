@@ -93,6 +93,6 @@ docker compose exec -T mindustry sh -c 'test ! -f timeline/results.log || tail t
 
 ## 验证和许可
 
-本地需要 JDK 21、unzip 和空闲的 6567 端口。运行 `./tests/server` 在临时目录中启动真实服务器，检查 Attack 开局、时钟、存取档、无效 ID、重置、模拟胜负事件与跨进程恢复。测试代码不会进入任何一个镜像。
+本地需要 JDK 21、unzip 和空闲的 6567 端口。运行 `./tests/server` 在临时目录中启动真实服务器，检查 Attack 开局、时钟、存取档、无效 ID、重置、断线自动存档、引擎胜负判定与跨进程恢复。测试代码不会进入任何一个镜像。
 
 本项目采用 [GPL-3.0](LICENSE)。上游 [Anuken/Mindustry](https://github.com/Anuken/Mindustry) 的源码、资源与许可证随准备流程下载。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 通过 npm 安装。公开仓库只包含实验环境和扩展代码。

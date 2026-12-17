@@ -48,11 +48,24 @@ public final class TimeControlTest {
         check(call("/load " + id).contains("paused") && (long)state.tick == 425);
         check(call("/reset").contains("paused") && state.tick == 0);
 
-        // Exercise result handling without waiting for a full match.
-        Events.fire(new GameOverEvent(state.rules.waveTeam));
+        // No connected player in this disposable world. Disconnect must pause and save.
+        call("/resume");
+        state.tick = 300;
+        Events.fire(Trigger.update);
+        check(state.isPaused() && call("/status").contains("checkpoint=a"));
+        String auto = Files.readString(Path.of("timeline/HEAD")).trim();
+        call("/reset");
+        check(call("/load " + auto).contains("tick=300"));
+
+        // Remove cores in this test process and let the engine decide both outcomes.
+        for (var core : state.rules.defaultTeam.cores().copy()) core.tile.remove();
+        logic.update();
+        check(state.gameOver);
         check(call("/resume").contains("defeat") && state.isPaused());
         check(call("/load " + id).contains("paused"));
-        Events.fire(new GameOverEvent(state.rules.defaultTeam));
+        for (var core : state.rules.waveTeam.cores().copy()) core.tile.remove();
+        logic.update();
+        check(state.gameOver);
         check(call("/status").contains("victory") && state.isPaused());
         check(Files.readAllLines(Path.of("timeline/results.log")).size() == 2);
         check(call("/load " + id).contains("paused"));
