@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+if [[ ! -d Mindustry ]]; then
+    stage=$(mktemp -d /workspace/.source.XXXXXXXX)
+    tar xzf /opt/source.tar.gz -C "$stage" --strip-components=1
+    cp -r /opt/overlay/. "$stage/"
+    mv -T "$stage" Mindustry
+fi
+mkdir -p "$DSH_HOME/profiles/web"
+node /opt/profile.mjs
+if [[ -S /run/model/chat.sock ]]; then
+    socat TCP4-LISTEN:8787,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/model/chat.sock &
+    export GAME_API_KEY=local-gateway
+elif [[ -z "${GAME_API_KEY:-}" ]]; then
+    echo "Missing model socket or GAME_API_KEY." >&2
+    exit 1
+fi
+exec dsh web --no-open --host "$(hostname -i | awk '{print $1}')" --port 3080

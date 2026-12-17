@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Optional Linux Docker bridge policy. Only matches new IPv4 connections from this project.
+set -euo pipefail
+mode=${1:-apply}
+[[ $mode == apply || $mode == remove ]] || exit 2
+apply_rule() {
+    local chain=$1
+    shift
+    local -a rule=(-i br-dsh-arena -m conntrack --ctstate NEW "$@" -j DROP)
+    if iptables -w -C "$chain" "${rule[@]}" 2>/dev/null; then
+        if [[ $mode == remove ]]; then iptables -w -D "$chain" "${rule[@]}"; fi
+    elif [[ $mode == apply ]]; then
+        iptables -w -I "$chain" 1 "${rule[@]}"
+    fi
+}
+iptables -w -S DOCKER-USER >/dev/null
+apply_rule INPUT
+for network in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 127.0.0.0/8; do
+    apply_rule DOCKER-USER '!' -o br-dsh-arena -d "$network"
+done

@@ -1,0 +1,8 @@
+**
+!agent/
+!agent/**
+!server/
+!server/**
+!.cache/
+!.cache/server-release.jar
+!.cache/source.tar.gz

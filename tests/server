@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scripts/prepare
+jar=$PWD/.cache/server-release.jar
+data=$(mktemp -d)
+trap 'rm -rf "$data"' EXIT
+java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -cp "$jar" -d "$data/classes" server/src/mindustry/server/*.java tests/TimeControlTest.java
+cd "$data"
+mkdir -p config/maps
+unzip -p "$jar" maps/serpulo/fungalPass.msav >config/maps/fungalPass.msav
+for mode in '' restart; do
+    timeout 80 java -Xmx512m -cp "classes:$jar" TimeControlTest ${mode:+"$mode"} < /dev/null
+done

@@ -1,0 +1,10 @@
+.cache/
+.local/
+.run/
+.env
+.env.*
+!.env.example
+*.log
+*.jar
+*.msav
+__pycache__/

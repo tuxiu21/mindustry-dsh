@@ -1,0 +1,1 @@
+/goal 通关指定服务器上的 Fungal Pass，以服务器判定己方获胜为准。Mindustry v160.8，Attack 模式，mindustry:6567（TCP/UDP）。完整源码含自定义服务端在 /workspace/Mindustry。以普通玩家身份游玩，可以使用服务器提供的时间控制指令。策略应能跨地图使用，禁止硬编码或在长期记忆中保存特定地图的布局、坐标和出兵规律。

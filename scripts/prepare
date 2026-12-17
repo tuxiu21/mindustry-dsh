@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .cache .run
+fetch() {
+    local dst=".cache/$1" url=$2 sha=$3
+    if ! echo "$sha  $dst" | sha256sum --check --status 2>/dev/null; then
+        curl --fail --location --retry 4 --proto '=https' "$url" -o "$dst.part"
+        echo "$sha  $dst.part" | sha256sum --check
+        mv "$dst.part" "$dst"
+    fi
+    echo "$sha  $dst" | sha256sum --check
+}
+fetch source.tar.gz https://codeload.github.com/Anuken/Mindustry/tar.gz/19a0f40d44514f4802a8b79770456e7e32e34da0 a26bddb80f3f6350b77ebd2181eead5ed8ed0ee9785f67be7e61f14216ea11e2
+fetch server-release.jar https://github.com/Anuken/Mindustry/releases/download/v160.8/server-release.jar faeaf247a8b622de940181a96cb21cb20692d3c3da4e8ac3f79cb4af5059aa6c

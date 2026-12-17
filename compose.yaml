@@ -1,0 +1,65 @@
+name: mindustry-dsh
+x-base: &base
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [arena]
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+services:
+  mindustry:
+    <<: *base
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    cpus: 1.5
+    mem_limit: 1g
+    pids_limit: 160
+    volumes:
+      - game:/game
+    healthcheck:
+      test: ["CMD", "bash", "-c", "test -s timeline/HEAD && grep -qi ':19A7 .* 0A ' /proc/net/tcp*"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 35s
+  agent:
+    <<: *base
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+      args:
+        APT_MIRROR: "${APT_MIRROR:-}"
+        NODE_DIST: "${NODE_DIST:-https://nodejs.org/dist}"
+        NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org/}"
+    depends_on:
+      mindustry:
+        condition: service_healthy
+    cpus: 3
+    mem_limit: 4g
+    pids_limit: 640
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3081}:3080"
+    volumes:
+      - work:/workspace
+      - home:/home/ubuntu
+      - ./.run:/run/model:ro
+    environment:
+      GAME_MODEL: "${GAME_MODEL:-deepseek-flash}"
+      GAME_BASE_URL: "${GAME_BASE_URL:-http://127.0.0.1:8787/v1}"
+      GAME_API_KEY: "${GAME_API_KEY:-}"
+      GAME_EFFORT: "${GAME_EFFORT:-high}"
+      GOAL_ROUNDS: "${GOAL_ROUNDS:-256}"
+volumes:
+  game:
+  home:
+  work:
+networks:
+  arena:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-dsh-arena
