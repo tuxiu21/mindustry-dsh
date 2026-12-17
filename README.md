@@ -84,10 +84,12 @@ ssh -N -L 3081:127.0.0.1:3081 user@host
 每约 60 秒游戏时间生成一个自动检查点。最后一名玩家离开运行中的游戏时自动暂停并保存。最多保留 24 个手动存档和 16 个自动存档。胜负结算后留在当前地图，可以回档或重开。服务器重启后载入最后保存或选中的检查点，未保存的进度可能丢失。回档基于原版 msav 格式，不保证逐帧确定性。DSH 的工作区和会话不随游戏回滚。
 
 ```bash
-docker compose ps
+./scripts/status
 docker compose logs --tail=30 mindustry
 docker compose exec -T mindustry sh -c 'test ! -f timeline/results.log || tail timeline/results.log'
 ```
+
+状态命令会在容器内读取会话日志，只显示已保存的目标状态、Team 开关、续行轮次、工具调用与返回计数、报错数和最后活动时间（UTC）。`savedGoal=active` 表示目标仍有效。判断当前是否还在推进，请对照两次采样的 `last`、`calls` 和 `results`，重启后另行检查 DSH 中的 `/goal`。
 
 `game` 卷只挂给正式服，`work` 和 `home` 只挂给 DSH。源码在首次启动时导入，已有工作目录不会被覆盖。新增入口为 [RewindServer.java](server/src/mindustry/server/RewindServer.java)，使用原版 ServerLauncher 和 WorldReloader。修改工作区的副本不会改变正式服。升级正式服后，已有工作区仍保留旧副本，请单独核对差异。
 

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Summarize DSH metadata in the container. Do not copy the conversation or tool output to the host.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+docker compose ps --format '{{.Service}} {{.Status}}'
+docker compose exec -T mindustry sh -ec 'printf "Checkpoint "; cat timeline/HEAD; if test -f timeline/results.log; then tail -3 timeline/results.log; fi'
+docker compose exec -T agent node --input-type=module <<'NODE'
+import { createReadStream, existsSync, readdirSync } from 'node:fs'
+import { createZstdDecompress } from 'node:zlib'
+import { createInterface } from 'node:readline'
+const root = process.env.DSH_HOME + '/sessions/'
+const files = existsSync(root) ? readdirSync(root, { recursive:true, withFileTypes:true }) : []
+let goals = 0
+for (const f of files.filter(f => f.isFile() && /\.jsonl(\.zstd)?$/.test(f.name))) {
+  const input = createReadStream(f.parentPath + '/' + f.name)
+  const lines = createInterface({ input: f.name.endsWith('.zstd') ? input.pipe(createZstdDecompress()) : input })
+  let team, phase, max, goalId, last, round = 0, calls = 0, results = 0, errors = 0
+  try {
+    for await (const line of lines) {
+      const { type, data, time } = JSON.parse(line)
+      if (time) last = new Date(time).toISOString()
+      if (type === 'team/mode') team = data.enabled
+      if (type === 'goal/change') {
+        const g = data.goal
+        if (goalId !== g?.id) calls = results = errors = 0
+        goalId = g?.id
+        phase = g?.phase
+        max = g?.maxGoalRounds
+        round = data.roundsStarted ?? 0
+      }
+      if (type === 'user/message' && data.source?.kind === 'goal' && data.source.goalId === goalId) {
+        round = data.source.round
+      }
+      if (type === 'tool/call') calls++
+      if (type === 'tool/result') {
+        results++
+        if (data.message?.isError) errors++
+      }
+    }
+  } catch {
+    console.error('Incomplete or unreadable session log, try again after the current write.')
+    continue
+  }
+  if (phase) {
+    console.log(JSON.stringify({ savedGoal: phase, team, round, max, calls, results, errors, last }))
+    goals++
+  }
+}
+if (!goals) console.log('No saved goals found.')
+NODE
